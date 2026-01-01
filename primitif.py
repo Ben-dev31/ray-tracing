@@ -5,6 +5,26 @@ import random as rd
 from utils import *
 
 
+def trace_ray(ray, scene):
+    t_min = np.inf
+    obj_hit = None
+
+    for obj in scene:
+        t = intersect_Scene(ray, obj)
+        if t < t_min:
+            t_min = t
+            obj_hit = obj
+
+    if obj_hit is None:
+        return None
+
+    P = rayAt(ray, t_min)
+    N = get_Normal(obj_hit, P)
+    col_ray = obj_hit['ambient']
+
+    return obj_hit, P, N, col_ray
+
+
 # taille de l'image 
 w, h = 800, 800
 # nombre d'itérations
@@ -40,4 +60,5 @@ for i, x in enumerate(np.linspace(S[0], S[2], w)):
 if __name__ == "__main__":
     plt.imshow(img)
     plt.axis('off')
+    #plt.savefig("primitive.png", bbox_inches='tight', pad_inches=0)
     plt.show()

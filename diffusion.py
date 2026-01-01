@@ -4,6 +4,40 @@ import matplotlib.pyplot as plt
 import random as rd
 from utils import *
 
+def eclairage(obj, light, P, N):
+    l = light['position'] - P
+    l = normalize(l)
+
+    dot_ln = np.dot(l, N)
+    if dot_ln < 0:
+        return np.zeros(3)
+
+    ambient = obj['ambient'] * light['ambient']
+    diffuse = obj['diffuse'] * light['diffuse'] * dot_ln
+
+    return np.clip(ambient + diffuse, 0, 1)
+
+
+def trace_ray(ray, scene, light):
+    t_min = np.inf
+    obj_hit = None
+
+    for obj in scene:
+        t = intersect_Scene(ray, obj)
+        if t < t_min:
+            t_min = t
+            obj_hit = obj
+
+    if obj_hit is None:
+        return None
+
+    P = rayAt(ray, t_min)
+    N = get_Normal(obj_hit, P)
+
+    col_ray = eclairage(obj_hit, light, P, N)
+
+    return obj_hit, P, N, col_ray
+
 
 # taille de l'image 
 w, h = 800, 800
@@ -17,7 +51,7 @@ scene = [
 ]
 
 Light = {
-    'position': np.array([5., 5., 0.]),
+    'position': np.array([5., 5., 5.]),
     'ambient': np.array([5/100, 5/100, 5/100]),
     'diffuse': np.array([1., 1., 1.])
 }
@@ -47,4 +81,5 @@ for i, x in enumerate(np.linspace(S[0], S[2], w)):
 if __name__ == "__main__":
     plt.imshow(img)
     plt.axis('off')
+    plt.savefig("diffusion.png", bbox_inches='tight', pad_inches=0)
     plt.show()
