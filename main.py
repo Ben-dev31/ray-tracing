@@ -27,7 +27,15 @@ def eclairage(obj, light, P, N, C, materialShininess):
     if dot_hn < 0:
         specular = np.zeros(3)
     else:
-        specular = obj['specular'] * light['specular'] * (dot_hn ** materialShininess)
+        V = normalize(C - P)
+        F = fresnel_schlick(N, V, obj['fresnel_F0'])
+
+        specular = (
+            obj['specular']
+            * light['specular']
+            * (dot_hn ** materialShininess)
+            * F
+        )
 
     return np.clip(ambient + diffuse + specular, 0, 1)
 
@@ -70,7 +78,10 @@ def compute_reflection(rayTest, scene, light, C, materialShininess, depth_max):
         obj, P, N, col_ray = res
         col += coef * col_ray
 
-        coef *= obj['reflection']
+        V = normalize(-ray['direction'])
+        F = fresnel_schlick(N, V, obj['fresnel_F0'])
+        coef *= obj['reflection'] * F
+
         if coef < 1e-3:
             break
 
