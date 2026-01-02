@@ -30,7 +30,8 @@ def create_Sphere(C, R, i, ambient=[1, 0.5, 0],
         'ambient': np.array(ambient, dtype=float),
         'diffuse': np.array(diffuse, dtype=float),
         'specular': np.array(specular, dtype=float),
-        'reflection': float(reflection)
+        'reflection': float(reflection),
+        'fresnel_F0': 0.04
     }
 
 
@@ -44,7 +45,8 @@ def create_Plan(P, n, i, ambient=[0.5, 0.5, 0.5], diffuse=[1,1,1],
         'ambient': np.array(ambient, dtype=float),
         'diffuse': np.array(diffuse, dtype=float),
         'specular': np.array(specular, dtype=float),
-        'reflection': float(reflection)
+        'reflection': float(reflection),
+        'fresnel_F0': 0.04
     }
 
 def create_Cylinder(C, A, R, H, i,
@@ -59,7 +61,8 @@ def create_Cylinder(C, A, R, H, i,
         'ambient': np.array(ambient),
         'diffuse': np.array(diffuse),
         'specular': np.array(specular),
-        'reflection': float(reflection)
+        'reflection': float(reflection),
+        'fresnel_F0': 0.04
     }
 def create_Triangle(P1, P2, P3, i,
                     ambient=[0.5, 0.5, 0.5], diffuse=[0,1,0.0], specular=[1,1,1], reflection=0.5):
@@ -72,9 +75,29 @@ def create_Triangle(P1, P2, P3, i,
         'ambient': np.array(ambient),
         'diffuse': np.array(diffuse),
         'specular': np.array(specular),
-        'reflection': float(reflection)
+        'reflection': float(reflection),
+        'fresnel_F0': 0.04
     }
 
+def generate_ray(i, j, camera):
+    W = camera['img_width']
+    H = camera['img_height']
+    w = camera['viewport_width']
+    h = camera['viewport_height']
+    f = camera['focal_length']
+    C = camera['position']
+
+    # Coordonnées écran (centrées)
+    x = (i / W - 0.5) * w
+    y = (j / H - 0.5) * h
+
+    # Point sur le plan image
+    P = np.array([x, y, f])
+
+    # Direction du rayon
+    D = normalize(P - C)
+
+    return create_Ray(C, D)
 
 
 
@@ -251,4 +274,7 @@ def Is_in_Shadow(obj, P, N, scene, light):
 def reflected_ray(dirRay, N):
     return normalize(dirRay - 2 * np.dot(dirRay, N) * N)
 
+def fresnel_schlick(N, V, F0):
+    cos_theta = np.clip(np.dot(N, V), 0.0, 1.0)
+    return F0 + (1 - F0) * (1 - cos_theta)**5
 

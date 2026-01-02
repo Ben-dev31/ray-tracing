@@ -89,10 +89,10 @@ w, h = 800, 700
 img = np.zeros((h, w, 3))
 
 scene = [
-    create_Sphere([0, 0.01, 0], 0.2, 1, ambient=[1, 0.5, 0], reflection=0.5),
-    create_Plan([0, -0.5, 0], [0, 1, 0], 2, ambient=[1, 1, 0.95], reflection=0.01),
-    create_Cylinder([0.5, -0.1, 0.], [0, 1, 0], 0.2, 0.4, 3, ambient=[0.2, 0.5, 1], reflection=0.3),
-    create_Triangle([-0.4,0,0.5], [-0.2,0.4,0.5], [-0.1,0,0.5], 4, ambient=[0., 1, 0.1], reflection=0.)
+    create_Sphere([0, 0.01, 1], 0.2, 1, ambient=[1, 0.5, 0], reflection=0.5),
+    create_Plan([0, -0.5, 1], [0, 1, 0], 2, ambient=[1, 1, 0.95], reflection=0.01),
+    create_Cylinder([0.5, -0.1, 1], [0, 1, 0], 0.2, 0.4, 3, ambient=[0.2, 0.5, 1], reflection=0.3),
+    create_Triangle([-0.5,-0.1,0.6], [-0.3,0.4,0.6], [-0.2,-0.1,0.6], 4, ambient=[0., 1, 0.1], reflection=0.)
 ]
 
 Light = {
@@ -101,6 +101,16 @@ Light = {
     'diffuse': np.array([1., 1., 1.]),
     'specular': np.array([1., 1., 1.])
 }
+
+camera = {
+    'position': np.array([0., 0., 0.]),
+    'focal_length': 1.0,
+    'viewport_width': 2.0,
+    'viewport_height': 2.0,
+    'img_width': w,
+    'img_height': h
+}
+
 
 materialShininess = 50
 
@@ -111,6 +121,7 @@ r = float(w) / h # rapport d’aspect
 # coordonnées de l’écran : x0, y0, x1, y1.
 S = (-1.,-1. / r , 1., 1. / r )
 
+"""
 for i, x in tqdm(enumerate(np.linspace(S[0], S[2], w)), total=w, desc="Rendering"):
     if i % 10 == 0:
         pass
@@ -122,9 +133,37 @@ for i, x in tqdm(enumerate(np.linspace(S[0], S[2], w)), total=w, desc="Rendering
 
         color = compute_reflection(ray, scene, Light, C, materialShininess, depth_max)
         img[h - j - 1, i] = color
+"""
+
+def render_with_antialiasing(scene, camera, light):
+    img = np.zeros((h, w, 3))
+
+    samples = [
+        (0.25, 0.25),
+        (0.75, 0.25),
+        (0.25, 0.75),
+        (0.75, 0.75)
+    ]
+
+    for j in tqdm(range(h), desc="Rendering"):
+        for i in range(w):
+            col = np.zeros(3)
+
+            for dx, dy in samples:
+                ray = generate_ray(i + dx, j + dy, camera)
+                col += compute_reflection(
+                    ray, scene, Light, camera['position'],
+                    materialShininess, depth_max
+                )
+
+            img[h - j - 1, i] = col / len(samples)
+    return img
+
+
 
 if __name__ == "__main__":
+    img = render_with_antialiasing(scene, camera, Light)
     plt.imshow(img)
     plt.axis('off')
-    plt.savefig("triangle.png", bbox_inches='tight', pad_inches=0)
+    plt.savefig("anti-aliasing.png", bbox_inches='tight', pad_inches=0)
     plt.show()
