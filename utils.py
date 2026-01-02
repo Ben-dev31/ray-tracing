@@ -47,6 +47,36 @@ def create_Plan(P, n, i, ambient=[0.5, 0.5, 0.5], diffuse=[1,1,1],
         'reflection': float(reflection)
     }
 
+def create_Cylinder(C, A, R, H, i,
+                    ambient=[0.5, 0.5, 0.5], diffuse=[0.8,0,.7], specular=[1,1,1], reflection=0.5):
+    return {
+        'type': 'cylinder',
+        'base': np.array(C, dtype=float),
+        'axis': normalize(np.array(A, dtype=float)),
+        'radius': float(R),
+        'height': float(H),
+        'index': int(i),
+        'ambient': np.array(ambient),
+        'diffuse': np.array(diffuse),
+        'specular': np.array(specular),
+        'reflection': float(reflection)
+    }
+def create_Triangle(P1, P2, P3, i,
+                    ambient=[0.5, 0.5, 0.5], diffuse=[0,1,0.0], specular=[1,1,1], reflection=0.5):
+    return {
+        'type': 'triangle',
+        'p1': np.array(P1, dtype=float),
+        'p2': np.array(P2, dtype=float),
+        'p3': np.array(P3, dtype=float),
+        'index': int(i),
+        'ambient': np.array(ambient),
+        'diffuse': np.array(diffuse),
+        'specular': np.array(specular),
+        'reflection': float(reflection)
+    }
+
+
+
 
 def get_Normal(obj, M):
     if obj['type'] == 'sphere':
@@ -55,6 +85,11 @@ def get_Normal(obj, M):
 
     elif obj['type'] == 'plane':
         return obj['normal']
+
+    elif obj['type'] == 'cylinder':
+        return normal_Cylinder(obj, M)
+    elif obj['type'] == 'triangle':
+        return normal_Triangle(obj)
 
     else:
         raise ValueError("Type d'objet inconnu")
@@ -105,11 +140,92 @@ def intersect_Plan(ray, plane):
 
     return np.inf
 
+def normal_Cylinder(cyl, P):
+    C = cyl['base']
+    A = cyl['axis']
+    CP = P - C
+    proj = np.dot(CP, A) * A
+    N = CP - proj
+    return normalize(N)
+
+
+def intersect_Cylinder(ray, cyl):
+    O = ray['origin']
+    D = ray['direction']
+    C = cyl['base']
+    A = cyl['axis']
+    R = cyl['radius']
+    H = cyl['height']
+
+    OC = O - C
+
+    d_perp = D - np.dot(D, A) * A
+    oc_perp = OC - np.dot(OC, A) * A
+
+    a = np.dot(d_perp, d_perp)
+    b = 2 * np.dot(d_perp, oc_perp)
+    c = np.dot(oc_perp, oc_perp) - R*R
+
+    disc = b*b - 4*a*c
+    if disc < 0:
+        return np.inf
+
+    sqrt_disc = np.sqrt(disc)
+    t1 = (-b - sqrt_disc) / (2*a)
+    t2 = (-b + sqrt_disc) / (2*a)
+
+    for t in [t1, t2]:
+        if t > 1e-4:
+            P = O + t*D
+            h = np.dot(P - C, A)
+            if 0 <= h <= H:
+                return t
+
+    return np.inf
+
+def intersect_Triangle(ray, tri):
+    O = ray['origin']
+    D = ray['direction']
+    p1, p2, p3 = tri['p1'], tri['p2'], tri['p3']
+
+    e1 = p2 - p1
+    e2 = p3 - p1
+
+    h = np.cross(D, e2)
+    a = np.dot(e1, h)
+    if abs(a) < 1e-6:
+        return np.inf
+
+    f = 1 / a
+    s = O - p1
+    u = f * np.dot(s, h)
+    if u < 0 or u > 1:
+        return np.inf
+
+    q = np.cross(s, e1)
+    v = f * np.dot(D, q)
+    if v < 0 or u + v > 1:
+        return np.inf
+
+    t = f * np.dot(e2, q)
+    return t if t > 1e-4 else np.inf
+
+def normal_Triangle(tri):
+    N = np.cross(tri['p2'] - tri['p1'],
+                 tri['p3'] - tri['p1'])
+    return normalize(N)
+
+
 def intersect_Scene(ray, obj):
     if obj['type'] == 'sphere':
         return intersect_Sphere(ray, obj)
     elif obj['type'] == 'plane':
         return intersect_Plan(ray, obj)
+    elif obj['type'] == 'cylinder':
+        return intersect_Cylinder(ray, obj)
+    elif obj['type'] == 'triangle':
+        return intersect_Triangle(ray, obj)
+    
     else:
         return np.inf
 

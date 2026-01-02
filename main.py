@@ -83,18 +83,20 @@ def compute_reflection(rayTest, scene, light, C, materialShininess, depth_max):
 
 
 # taille de l'image 
-w, h = 800, 800
+w, h = 800, 700
 # nombre d'itérations
 
 img = np.zeros((h, w, 3))
 
 scene = [
-    create_Sphere([0, 0.01, 0], 0.5, 1, ambient=[1, 0.5, 0], reflection=0.5),
-    create_Plan([0, -0.5, 0], [0, 1, 0], 2, ambient=[1, 1, 0.95], reflection=0.01)
+    create_Sphere([0, 0.01, 0], 0.2, 1, ambient=[1, 0.5, 0], reflection=0.5),
+    create_Plan([0, -0.5, 0], [0, 1, 0], 2, ambient=[1, 1, 0.95], reflection=0.01),
+    create_Cylinder([0.5, -0.1, 0.], [0, 1, 0], 0.2, 0.4, 3, ambient=[0.2, 0.5, 1], reflection=0.3),
+    create_Triangle([-0.4,0,0.5], [-0.2,0.4,0.5], [-0.1,0,0.5], 4, ambient=[0., 1, 0.1], reflection=0.)
 ]
 
 Light = {
-    'position': np.array([2., 3., 2.]),
+    'position': np.array([5., 5., 0.1]),
     'ambient': np.array([10/100, 5/100, 5/100]),
     'diffuse': np.array([1., 1., 1.]),
     'specular': np.array([1., 1., 1.])
@@ -124,4 +126,5 @@ for i, x in tqdm(enumerate(np.linspace(S[0], S[2], w)), total=w, desc="Rendering
 if __name__ == "__main__":
     plt.imshow(img)
     plt.axis('off')
+    plt.savefig("triangle.png", bbox_inches='tight', pad_inches=0)
     plt.show()
