@@ -176,5 +176,5 @@ if __name__ == "__main__":
     img = render_with_antialiasing(scene, camera, Light)
     plt.imshow(img)
     plt.axis('off')
-    plt.savefig("anti-aliasing.png", bbox_inches='tight', pad_inches=0)
+    plt.savefig("refraction.png", bbox_inches='tight', pad_inches=0)
     plt.show()

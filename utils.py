@@ -31,7 +31,7 @@ def create_Sphere(C, R, i, ambient=[1, 0.5, 0],
         'diffuse': np.array(diffuse, dtype=float),
         'specular': np.array(specular, dtype=float),
         'reflection': float(reflection),
-        'fresnel_F0': 0.04
+        'fresnel_F0': 0.5
     }
 
 
@@ -46,7 +46,7 @@ def create_Plan(P, n, i, ambient=[0.5, 0.5, 0.5], diffuse=[1,1,1],
         'diffuse': np.array(diffuse, dtype=float),
         'specular': np.array(specular, dtype=float),
         'reflection': float(reflection),
-        'fresnel_F0': 0.04
+        'fresnel_F0': 0.0
     }
 
 def create_Cylinder(C, A, R, H, i,
@@ -62,7 +62,7 @@ def create_Cylinder(C, A, R, H, i,
         'diffuse': np.array(diffuse),
         'specular': np.array(specular),
         'reflection': float(reflection),
-        'fresnel_F0': 0.04
+        'fresnel_F0': 0.6
     }
 def create_Triangle(P1, P2, P3, i,
                     ambient=[0.5, 0.5, 0.5], diffuse=[0,1,0.0], specular=[1,1,1], reflection=0.5):
