@@ -31,7 +31,9 @@ def create_Sphere(C, R, i, ambient=[1, 0.5, 0],
         'diffuse': np.array(diffuse, dtype=float),
         'specular': np.array(specular, dtype=float),
         'reflection': float(reflection),
-        'fresnel_F0': 0.5
+        'fresnel_F0': 0.5,
+        'refraction': 0.,   # poids de la réfraction
+        'ior': 1.5           # indice de réfraction (verre ≈ 1.5)
     }
 
 
@@ -46,7 +48,10 @@ def create_Plan(P, n, i, ambient=[0.5, 0.5, 0.5], diffuse=[1,1,1],
         'diffuse': np.array(diffuse, dtype=float),
         'specular': np.array(specular, dtype=float),
         'reflection': float(reflection),
-        'fresnel_F0': 0.0
+        'fresnel_F0': 0.0,
+        'refraction': 0.,   # poids de la réfraction
+        'ior': 1.33           # indice de réfraction (eau ≈ 1.33)
+
     }
 
 def create_Cylinder(C, A, R, H, i,
@@ -62,7 +67,9 @@ def create_Cylinder(C, A, R, H, i,
         'diffuse': np.array(diffuse),
         'specular': np.array(specular),
         'reflection': float(reflection),
-        'fresnel_F0': 0.6
+        'fresnel_F0': 0.6,
+        'refraction': 0.9,   # poids de la réfraction
+        'ior': 1.           # indice de réfraction (air ≈ 1.5)
     }
 def create_Triangle(P1, P2, P3, i,
                     ambient=[0.5, 0.5, 0.5], diffuse=[0,1,0.0], specular=[1,1,1], reflection=0.5):
@@ -76,7 +83,9 @@ def create_Triangle(P1, P2, P3, i,
         'diffuse': np.array(diffuse),
         'specular': np.array(specular),
         'reflection': float(reflection),
-        'fresnel_F0': 0.04
+        'fresnel_F0': 0.04,
+        'refraction': 0.9,   # poids de la réfraction
+        'ior': 1.5           # indice de réfraction (verre ≈ 1.5)
     }
 
 def generate_ray(i, j, camera):
@@ -277,4 +286,60 @@ def reflected_ray(dirRay, N):
 def fresnel_schlick(N, V, F0):
     cos_theta = np.clip(np.dot(N, V), 0.0, 1.0)
     return F0 + (1 - F0) * (1 - cos_theta)**5
+
+def light_attenuation(light, P):
+    d = np.linalg.norm(light['position'] - P)
+    kc = light['attenuation']['kc']
+    kl = light['attenuation']['kl']
+    kq = light['attenuation']['kq']
+    return 1.0 / (kc + kl*d + kq*d*d)
+
+def refract(I, N, eta):
+    # I : direction incidente (normalisée)
+    # N : normale (normalisée)
+    # eta = n1 / n2
+
+    cosi = np.clip(-np.dot(N, I), -1.0, 1.0)
+    sint2 = eta * eta * (1.0 - cosi * cosi)
+
+    if sint2 > 1.0:
+        return None  # Réflexion totale interne
+
+    cost = np.sqrt(1.0 - sint2)
+    return normalize(eta * I + (eta * cosi - cost) * N)
+
+def compute_refracted_ray(ray, obj, P, N):
+    I = ray['direction']
+    n1 = 1.0          # air
+    n2 = obj['ior']   # matériau
+
+    if np.dot(I, N) > 0:
+        # Rayon sortant
+        N = -N
+        eta = n2 / n1
+    else:
+        # Rayon entrant
+        eta = n1 / n2
+
+    T = refract(I, N, eta)
+    return T
+
+
+# Wrappers pour compatibilité des tests (exposent les fonctions définies dans main.py)
+def eclairage(obj, light, P, N, C, materialShininess):
+    import main
+    # Ensure attenuation key exists to keep backward compatibility with tests
+    if 'attenuation' not in light:
+        light = dict(light)
+        light['attenuation'] = {'kc': 1.0, 'kl': 0.0, 'kq': 0.0}
+    return main.eclairage(obj, light, P, N, C, materialShininess)
+
+
+def trace_ray(ray, scene, light, C, materialShininess):
+    import main
+    # Ensure attenuation exists for compatibility
+    if 'attenuation' not in light:
+        light = dict(light)
+        light['attenuation'] = {'kc': 1.0, 'kl': 0.0, 'kq': 0.0}
+    return main.trace_ray(ray, scene, light, C, materialShininess)
 

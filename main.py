@@ -1,7 +1,6 @@
 
 import numpy as np
 import matplotlib.pyplot as plt
-import random as rd
 from utils import *
 from tqdm import tqdm
 
@@ -18,8 +17,9 @@ def eclairage(obj, light, P, N, C, materialShininess):
     if dot_ln < 0:
         return np.zeros(3)
 
+    atten = light_attenuation(light, P)
     ambient = obj['ambient'] * light['ambient']
-    diffuse = obj['diffuse'] * light['diffuse'] * dot_ln
+    diffuse = obj['diffuse'] * light['diffuse'] * dot_ln * atten
 
     # Blinn-Phong
     h = normalize(l + c)
@@ -30,12 +30,8 @@ def eclairage(obj, light, P, N, C, materialShininess):
         V = normalize(C - P)
         F = fresnel_schlick(N, V, obj['fresnel_F0'])
 
-        specular = (
-            obj['specular']
-            * light['specular']
-            * (dot_hn ** materialShininess)
-            * F
-        )
+        specular = obj['specular']* light['specular']* (dot_hn ** materialShininess)* F* atten
+        
 
     return np.clip(ambient + diffuse + specular, 0, 1)
 
@@ -76,16 +72,43 @@ def compute_reflection(rayTest, scene, light, C, materialShininess, depth_max):
             break
 
         obj, P, N, col_ray = res
-        col += coef * col_ray
 
+        # flux entrant pour cette intersection
+        local_coef = coef
+        col += local_coef * col_ray
+
+        # Fresnel (proportion réfléchie)
         V = normalize(-ray['direction'])
         F = fresnel_schlick(N, V, obj['fresnel_F0'])
-        coef *= obj['reflection'] * F
+
+        # coefficient pour la réflexion (suite des rebonds)
+        reflection_coef = local_coef * obj.get('reflection', 0.0) * F
+        # coefficient pour la transmission (réfraction)
+        transmission_coef = local_coef * obj.get('refraction', 0.0) * (1.0 - F)
+
+        # Réfraction (si présente)
+        if obj.get('refraction', 0) > 0:
+            T = compute_refracted_ray(ray, obj, P, N)
+            if T is not None:
+                # Choisir le sens de l'offset anti-acné selon entrée/sortie
+                if np.dot(ray['direction'], N) < 0:
+                    PE = P - acne_eps * N
+                else:
+                    PE = P + acne_eps * N
+
+                refr_ray = create_Ray(PE, T)
+
+                col_refr = compute_reflection(refr_ray, scene, light, C, materialShininess, depth_max - 1)
+
+                col += transmission_coef * col_refr
+
+        # Mettre à jour le coefficient pour les rebonds réfléchis
+        coef = reflection_coef
 
         if coef < 1e-3:
             break
 
-        # Décalage anti-acné
+        # Décalage anti-acné pour le rayon réfléchi
         PE = P + acne_eps * N
         new_dir = reflected_ray(ray['direction'], N)
         ray = create_Ray(PE, new_dir)
@@ -107,11 +130,17 @@ scene = [
 ]
 
 Light = {
-    'position': np.array([5., 5., 0.1]),
-    'ambient': np.array([10/100, 5/100, 5/100]),
+    'position': np.array([3., 3., 0.]),
+    'ambient': np.array([30/100, 30/100, 30/100]),
     'diffuse': np.array([1., 1., 1.]),
-    'specular': np.array([1., 1., 1.])
+    'specular': np.array([1., 1., 1.]),
+    'attenuation': {
+        'kc': 1.0,
+        'kl': 0.9,
+        'kq': 0.8
+    }
 }
+
 
 camera = {
     'position': np.array([0., 0., 0.]),
@@ -132,19 +161,7 @@ r = float(w) / h # rapport d’aspect
 # coordonnées de l’écran : x0, y0, x1, y1.
 S = (-1.,-1. / r , 1., 1. / r )
 
-"""
-for i, x in tqdm(enumerate(np.linspace(S[0], S[2], w)), total=w, desc="Rendering"):
-    if i % 10 == 0:
-        pass
-        #print(i / float(w) * 100, "%")
-    for j, y in enumerate(np.linspace(S[1], S[3], h)):
-        pixel = np.array([x, y, 0])
-        ray_dir = pixel - C
-        ray = create_Ray(C, ray_dir)
 
-        color = compute_reflection(ray, scene, Light, C, materialShininess, depth_max)
-        img[h - j - 1, i] = color
-"""
 
 def render_with_antialiasing(scene, camera, light):
     img = np.zeros((h, w, 3))
@@ -176,5 +193,5 @@ if __name__ == "__main__":
     img = render_with_antialiasing(scene, camera, Light)
     plt.imshow(img)
     plt.axis('off')
-    plt.savefig("refraction.png", bbox_inches='tight', pad_inches=0)
+    plt.savefig("refraction3.png", bbox_inches='tight', pad_inches=0)
     plt.show()
