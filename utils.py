@@ -1,4 +1,5 @@
 
+import imageio
 import numpy as np
 
 acne_eps = 1e-2
@@ -33,7 +34,8 @@ def create_Sphere(C, R, i, ambient=[1, 0.5, 0],
         'reflection': float(reflection),
         'fresnel_F0': 0.5,
         'refraction': 0.,   # poids de la réfraction
-        'ior': 1.5           # indice de réfraction (verre ≈ 1.5)
+        'ior': 1.5,           # indice de réfraction (verre ≈ 1.5)
+        "texture": load_texture("textures/verre.jpg")
     }
 
 
@@ -50,8 +52,8 @@ def create_Plan(P, n, i, ambient=[0.5, 0.5, 0.5], diffuse=[1,1,1],
         'reflection': float(reflection),
         'fresnel_F0': 0.0,
         'refraction': 0.,   # poids de la réfraction
-        'ior': 1.33           # indice de réfraction (eau ≈ 1.33)
-
+        'ior': 1.33 ,          # indice de réfraction (eau ≈ 1.33)
+        "texture": load_texture("textures/plan2.jpg")
     }
 
 def create_Cylinder(C, A, R, H, i,
@@ -69,7 +71,8 @@ def create_Cylinder(C, A, R, H, i,
         'reflection': float(reflection),
         'fresnel_F0': 0.6,
         'refraction': 0.9,   # poids de la réfraction
-        'ior': 1.           # indice de réfraction (air ≈ 1.5)
+        'ior': 1.,           # indice de réfraction (air ≈ 1.5)
+        
     }
 def create_Triangle(P1, P2, P3, i,
                     ambient=[0.5, 0.5, 0.5], diffuse=[0,1,0.0], specular=[1,1,1], reflection=0.5):
@@ -343,3 +346,23 @@ def trace_ray(ray, scene, light, C, materialShininess):
         light['attenuation'] = {'kc': 1.0, 'kl': 0.0, 'kq': 0.0}
     return main.trace_ray(ray, scene, light, C, materialShininess)
 
+def sphere_uv(P, sphere):
+    p = normalize(P - sphere['center'])
+    u = 0.5 + np.arctan2(p[2], p[0]) / (2 * np.pi)
+    v = 0.5 - np.arcsin(p[1]) / np.pi
+    return u, v
+
+def plane_uv(P, scale=1.0):
+    u = (P[0] * scale) % 1.0
+    v = (P[2] * scale) % 1.0
+    return u, v
+
+def sample_texture(texture, u, v):
+    h, w, _ = texture.shape
+    x = int(u * (w - 1))
+    y = int((1 - v) * (h - 1))
+    return texture[y, x]
+
+def load_texture(path):
+    img = imageio.imread(path).astype(np.float32) / 255.0
+    return img

@@ -19,7 +19,20 @@ def eclairage(obj, light, P, N, C, materialShininess):
 
     atten = light_attenuation(light, P)
     ambient = obj['ambient'] * light['ambient']
-    diffuse = obj['diffuse'] * light['diffuse'] * dot_ln * atten
+
+    if obj.get('texture') is not None:
+        if obj['type'] == 'sphere':
+            u, v = sphere_uv(P, obj)
+        elif obj['type'] == 'plane':
+            u, v = plane_uv(P, scale=1.0)
+       
+        kd = sample_texture(obj['texture'], u, v)
+    else:
+        kd = obj['diffuse']
+
+    diffuse = kd * light['diffuse'] * dot_ln * atten
+
+
 
     # Blinn-Phong
     h = normalize(l + c)
@@ -180,7 +193,7 @@ def render_with_antialiasing(scene, camera, light):
             for dx, dy in samples:
                 ray = generate_ray(i + dx, j + dy, camera)
                 col += compute_reflection(
-                    ray, scene, Light, camera['position'],
+                    ray, scene, light, camera['position'],
                     materialShininess, depth_max
                 )
 
@@ -193,5 +206,5 @@ if __name__ == "__main__":
     img = render_with_antialiasing(scene, camera, Light)
     plt.imshow(img)
     plt.axis('off')
-    plt.savefig("refraction3.png", bbox_inches='tight', pad_inches=0)
+    plt.savefig("texture2.png", bbox_inches='tight', pad_inches=0)
     plt.show()
